@@ -54,11 +54,4 @@ class FakeBackendTest {
         assertIs<BackendResponse.Rejected>(backend.submit(envelope("")))
     }
 
-    @Test
-    fun `the http stub makes no network call and says so`() = runTest {
-        val stub = HttpBackendApi("https://api.fieldwright.invalid")
-        val response = stub.submit(envelope("pkt-http"))
-        val retryable = assertIs<BackendResponse.Retryable>(response)
-        assertTrue(retryable.reason.contains("not enabled", ignoreCase = true))
-    }
 }

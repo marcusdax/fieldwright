@@ -59,7 +59,7 @@ import kotlinx.coroutines.sync.withLock
  * @param demoMode this sprint ships the sample book; every demo row is flagged and excluded
  *   from anchor payloads.
  * @param backend the sync transport. Demo builds use the in-process [FakeBackend]; the real
- *   backend is [HttpBackendApi] (documented stub) behind the same interface.
+ *   backend is [HttpBackendApi] (OkHttp, `POST /v1/sync/batch`) behind the same interface.
  */
 class FieldwrightContainer(
     private val context: Context,

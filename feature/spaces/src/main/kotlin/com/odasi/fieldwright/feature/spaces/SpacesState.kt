@@ -66,7 +66,8 @@ data class SpacesUiState(
     val selectedSpaceId: String? = null,
     val followingOnly: Boolean = false,
     val liveActive: Boolean = false,
-    val liveTitle: String = "Plano Ridge Hail Inspection · Live",
+    val liveTitle: String = "Plano Ridge Hail Inspection · Local Demo",
+    /** Local-only sample count — no viewers exist; nothing is broadcast or transmitted. */
     val liveViewerCount: Int = 1,
     val liveSpaceId: String = "sp-ntx-hail",
     val liveChat: List<LiveChatMessage> = defaultChat(),
@@ -289,5 +290,10 @@ private fun defaultPosts(): List<FieldPostItem> = listOf(
 )
 
 private fun defaultChat(): List<LiveChatMessage> = listOf(
-    LiveChatMessage("lc-1", "Dispatch Desk", "Live telemetry channel open for Sector 7B roof walks.", "2m ago"),
+    LiveChatMessage(
+        "lc-1",
+        "Sample Dispatch",
+        "Sample message — this chat is stored on-device only; nothing is broadcast or transmitted.",
+        "2m ago",
+    ),
 )
