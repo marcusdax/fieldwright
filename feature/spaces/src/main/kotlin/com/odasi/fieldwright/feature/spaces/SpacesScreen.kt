@@ -105,7 +105,7 @@ fun SpacesScreen(
             Column(Modifier.weight(1f)) {
                 Text("Spaces & Feed", style = Fw.type.displayL, color = Fw.colors.ink)
                 Text(
-                    "AUCTUM territory desks, chronological field log & live broadcasts",
+                    "AUCTUM territory desks, chronological field log & local-demo broadcasts",
                     style = Fw.type.meta,
                     color = Fw.colors.inkSoft,
                 )
@@ -129,7 +129,7 @@ fun SpacesScreen(
             FilterChip(
                 selected = state.activeTab == SpacesTab.LIVE,
                 onClick = { onSelectTab(SpacesTab.LIVE) },
-                label = { Text(if (state.liveActive) "Live • ON AIR" else "Live") },
+                label = { Text(if (state.liveActive) "Live • DEMO ON" else "Live") },
             )
         }
 
@@ -437,10 +437,16 @@ private fun LiveTabContent(
         ) {
             FwSectionRule("Live Field Broadcast")
             FwPill(
-                text = if (state.liveActive) "ON AIR" else "STANDBY",
+                text = if (state.liveActive) "DEMO ON" else "DEMO OFF",
                 tone = if (state.liveActive) PillTone.FLAG else PillTone.NEUTRAL,
             )
         }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Local demo — no live broadcast is transmitted",
+            style = Fw.type.micro,
+            color = Fw.colors.inkSoft,
+        )
         Spacer(Modifier.height(10.dp))
         Box(
             modifier = Modifier
@@ -460,7 +466,7 @@ private fun LiveTabContent(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = if (state.liveActive) "STREAMING: ${state.liveTitle}" else "Ready to broadcast roof walk & storm inspection frames",
+                    text = if (state.liveActive) "SAMPLE PREVIEW: ${state.liveTitle}" else "Sample preview of a roof walk broadcast — no video is captured or transmitted",
                     style = Fw.type.bodyStrong,
                     color = Fw.colors.sheet,
                 )
@@ -472,7 +478,7 @@ private fun LiveTabContent(
                 ) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(Fw.colors.flag))
                     Spacer(Modifier.width(6.dp))
-                    Text("LIVE · ${state.liveViewerCount} watching", style = Fw.type.micro, color = Fw.colors.sheet)
+                    Text("SAMPLE · ${state.liveViewerCount} local viewer (no real audience)", style = Fw.type.micro, color = Fw.colors.sheet)
                 }
             }
         }
@@ -480,14 +486,14 @@ private fun LiveTabContent(
         FwTextField(value = titleDraft, onValueChange = { titleDraft = it }, label = "Broadcast Title")
         Spacer(Modifier.height(10.dp))
         FwPrimaryButton(
-            text = if (state.liveActive) "End Live Broadcast" else "Go Live Now",
+            text = if (state.liveActive) "End Local Demo" else "Go Live (Local Demo)",
             onClick = { onToggleLive(titleDraft) },
             modifier = Modifier.fillMaxWidth(),
         )
     }
 
     FwCard {
-        FwSectionRule("Live Room Chat")
+        FwSectionRule("Sample Chat — local only, nothing is transmitted")
         Spacer(Modifier.height(8.dp))
         state.liveChat.take(8).forEach { msg ->
             Text("${msg.author} (${msg.at}): ${msg.body}", style = Fw.type.body, color = Fw.colors.inkSoft)
@@ -498,7 +504,7 @@ private fun LiveTabContent(
             FwTextField(
                 value = chatDraft,
                 onValueChange = { chatDraft = it },
-                label = "Send live note",
+                label = "Send sample note",
                 modifier = Modifier.weight(1f),
             )
             OutlinedButton(
