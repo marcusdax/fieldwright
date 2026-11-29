@@ -47,6 +47,7 @@ ledger's arithmetic. That separation is the product's core invariant.
 | **Vault** (`vault`, `vault/{packetId}`) | What did I seal, can it still be verified, what does the custody trail say |
 | **Payouts** (`payouts`) | What am I owed, what does it cost to move it now, where did the money go |
 | **Brief** (`brief`) | The operating rules: fees, consent, sync health, credentials, what Fieldwright refuses to do |
+| **Spaces** (`spaces`) | Community field desks, the chronological field log, and the broadcast surface — a local demo only: no live video or chat is transmitted |
 
 ## Build
 
