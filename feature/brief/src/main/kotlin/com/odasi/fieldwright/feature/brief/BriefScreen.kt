@@ -45,6 +45,10 @@ import com.odasi.fieldwright.model.FeeSchedule
 import com.odasi.fieldwright.model.Money
 import com.odasi.fieldwright.model.Operator
 import com.odasi.fieldwright.model.SyncPhase
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
@@ -204,9 +208,23 @@ fun BriefScreen(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Queued ${syncState?.queued ?: 0} · Stuck ${syncState?.deadLetters ?: 0}",
-                    style = Fw.type.numeric,
+                    "Last synced: ${formatLastSynced(syncState?.lastSyncedAtEpochMs)}",
+                    style = Fw.type.meta,
                     color = Fw.colors.inkSoft,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SyncMetric(label = "Queued", count = syncState?.queued ?: 0, modifier = Modifier.weight(1f))
+                SyncMetric(label = "In flight", count = syncState?.inFlight ?: 0, modifier = Modifier.weight(1f))
+                SyncMetric(
+                    label = "Stuck",
+                    count = syncState?.deadLetters ?: 0,
+                    flagged = (syncState?.deadLetters ?: 0) > 0,
+                    modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -272,6 +290,31 @@ fun BriefScreen(
         Spacer(Modifier.height(8.dp))
     }
 }
+
+@Composable
+private fun SyncMetric(
+    label: String,
+    count: Int,
+    modifier: Modifier = Modifier,
+    flagged: Boolean = false,
+) {
+    Column(modifier) {
+        Text(
+            text = count.toString(),
+            style = Fw.type.numeric,
+            color = if (flagged) Fw.colors.flag else Fw.colors.ink,
+        )
+        Text(label, style = Fw.type.micro, color = Fw.colors.inkSoft)
+    }
+}
+
+private val SYNC_TIME_FORMATTER: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", Locale.US)
+
+/** The outbox keeps this timestamp; null means no delivery has completed on this device yet. */
+private fun formatLastSynced(epochMs: Long?): String =
+    epochMs?.let { SYNC_TIME_FORMATTER.format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())) }
+        ?: "not yet on this device"
 
 @Composable
 private fun BriefPromise(title: String, body: String) {
