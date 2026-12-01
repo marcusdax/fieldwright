@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUCTUM Atlas — Roof & Storm Intelligence</title>
+<style>
+  :root {
+    --ink: #10201a;
+    --ink-2: #2b3a33;
+    --muted: #6b7a72;
+    --paper: #f7f4ed;
+    --paper-2: #fffdf7;
+    --rule: #d9d2c2;
+    --rule-soft: #e9e3d5;
+    --forest: #1f6f54;
+    --forest-2: #2f7d5f;
+    --oxblood: #8c2f22;
+    --amber: #8a4b14;
+    --amber-hi: #e8b931;
+    --shadow: 0 18px 44px -28px rgba(16, 32, 26, 0.45);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --serif: "Fraunces", Georgia, "Times New Roman", serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      repeating-linear-gradient(90deg, rgba(16,32,26,0.035) 0 1px, transparent 1px 48px),
+      repeating-linear-gradient(0deg, rgba(16,32,26,0.035) 0 1px, transparent 1px 48px),
+      var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 22px 22px 64px; }
+
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--rule); padding-bottom: 16px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .seal { width: 40px; height: 40px; border-radius: 50%; border: 1px dashed var(--forest); display: grid; place-items: center; color: var(--forest); font-family: var(--serif); font-size: 20px; }
+  h1 { margin: 0; font-family: var(--serif); font-size: 25px; letter-spacing: -0.02em; font-weight: 600; }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--rule); border-radius: 999px; padding: 6px 10px; background: var(--paper-2); color: var(--ink-2); }
+  .pill b { color: var(--forest); font-weight: 600; }
+
+  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; margin-top: 20px; align-items: start; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+
+  .card { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+  .card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--rule-soft); }
+  .card-h h2 { margin: 0; font-family: var(--serif); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .card-b { padding: 18px; }
+
+  /* Roof canvas */
+  .canvas-wrap { position: relative; background: #fbf9f2; border: 1px solid var(--rule-soft); border-radius: 10px; overflow: hidden; }
+  svg#roof { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; }
+  .hint { position: absolute; left: 12px; bottom: 10px; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em; color: var(--muted); background: rgba(255,253,247,0.85); padding: 4px 8px; border-radius: 6px; }
+
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 14px; }
+  label.field { display: block; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  label.field output { color: var(--ink); font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: var(--forest); }
+  input[type=number], input[type=text] { width: 100%; padding: 9px 10px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: var(--ink); }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 8px 12px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--forest); color: #fff; }
+  .btn { border: 0; border-radius: 9px; padding: 11px 16px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; background: var(--ink); color: var(--paper); }
+  .btn:hover { background: #1b332a; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
+  .btn.oxblood { background: var(--oxblood); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+  /* Results */
+  .metric { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); align-items: baseline; }
+  .metric:last-child { border-bottom: 0; }
+  .metric dt { color: var(--ink-2); font-size: 13px; }
+  .metric dd { margin: 0; font-family: var(--serif); font-size: 20px; letter-spacing: -0.02em; }
+  .metric dd small { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.06em; margin-left: 4px; }
+  .note { margin-top: 12px; font-size: 11.5px; line-height: 1.55; color: var(--muted); }
+  .warn { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--oxblood); background: #fdf3f0; font-size: 12px; color: #7a2a1e; border-radius: 0 8px 8px 0; }
+
+  /* Weather */
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .alert { border: 1px solid var(--rule); border-left: 4px solid var(--amber); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+  .alert b { display: block; font-size: 13px; }
+  .alert span { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .alert.extreme, .alert.severe { border-left-color: var(--oxblood); }
+  table.rows { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.rows th { text-align: left; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--rule); }
+  table.rows td { padding: 8px 6px; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+  table.rows td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Evidence */
+  .cite { padding: 10px 0; border-bottom: 1px solid var(--rule-soft); font-size: 12.5px; }
+  .cite b { display: block; font-weight: 600; margin-bottom: 2px; }
+  .cite span { color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; }
+
+  /* Provider board */
+  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .prov { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; background: #fff; }
+  .prov b { display: block; font-size: 12.5px; margin-bottom: 3px; }
+  .prov span { font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .prov .st-live { color: var(--forest); }
+  .prov .st-configured { color: var(--amber); }
+  .prov .st-needs_key, .prov .st-needs_service { color: var(--oxblood); }
+  .prov p { margin: 6px 0 0; font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+
+  footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="seal" aria-hidden="true">§</div>
+      <div>
+        <h1>Atlas Intelligence</h1>
+        <p class="sub">Roof measurement, storm evidence and estimating — one console.</p>
+      </div>
+    </div>
+    <div class="pills" id="status-pills" aria-live="polite">
+      <span class="pill">providers <b id="pill-live">…</b></span>
+      <span class="pill">weather <b>NWS live</b></span>
+      <span class="pill">evidence <b>Crossref</b></span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Roof measure -->
+    <section class="card" aria-labelledby="roof-h">
+      <div class="card-h">
+        <h2 id="roof-h">Measure a roof</h2>
+        <span class="eyebrow">footprint → pitch → squares</span>
+      </div>
+      <div class="card-b">
+        <div class="canvas-wrap">
+          <svg id="roof" viewBox="0 0 640 380" role="img" aria-label="Trace the roof footprint by clicking four corners">
+            <defs>
+              <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                <path d="M32 0H0V32" fill="none" stroke="#10201a" stroke-opacity="0.07" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="640" height="380" fill="url(#grid)"/>
+            <polygon id="poly" points="" fill="rgba(31,111,84,0.12)" stroke="#1f6f54" stroke-width="2"/>
+            <g id="dots"></g>
+          </svg>
+          <span class="hint">click to add corners · 5 px = 1 ft · double-click to close</span>
+        </div>
+
+        <div class="controls">
+          <label class="field">Pitch <output id="pitch-out">6/12</output>
+            <input type="range" id="pitch" min="0" max="12" step="1" value="6" aria-label="Roof pitch in twelfths">
+          </label>
+          <label class="field">Waste <output id="waste-out">10%</output>
+            <input type="range" id="waste" min="0" max="25" step="1" value="10" aria-label="Waste percentage">
+          </label>
+          <label class="field">Shape
+            <span class="seg" role="group" aria-label="Roof shape">
+              <button type="button" id="shape-hip" aria-pressed="true">Hip</button>
+              <button type="button" id="shape-gable" aria-pressed="false">Gable</button>
+            </span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="measure">Measure roof</button>
+          <button class="btn ghost" id="demo">Load demo roof</button>
+          <button class="btn ghost" id="clear">Clear</button>
+        </div>
+        <div id="roof-note"></div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="card" aria-labelledby="res-h">
+      <div class="card-h">
+        <h2 id="res-h">Quantities</h2>
+        <span class="eyebrow" id="res-src">waiting for a footprint</span>
+      </div>
+      <div class="card-b">
+        <dl id="results" style="margin:0">
+          <div class="metric"><dt>Roof area (sloped)</dt><dd id="m-area">—</dd></div>
+          <div class="metric"><dt>Squares (100 sq ft)</dt><dd id="m-squares">—</dd></div>
+          <div class="metric"><dt>With waste</dt><dd id="m-waste">—</dd></div>
+          <div class="metric"><dt>Ridge</dt><dd id="m-ridge">—</dd></div>
+          <div class="metric"><dt>Hips</dt><dd id="m-hip">—</dd></div>
+          <div class="metric"><dt>Eaves</dt><dd id="m-eave">—</dd></div>
+        </dl>
+        <div class="note" id="m-materials"></div>
+        <div class="note">Quantities are estimating guidance, not a shingle order. Verify pitch and waste on site.</div>
+      </div>
+    </section>
+
+    <!-- Weather -->
+    <section class="card" aria-labelledby="wx-h">
+      <div class="card-h">
+        <h2 id="wx-h">Storm &amp; weather</h2>
+        <span class="eyebrow">live NWS · keyless</span>
+      </div>
+      <div class="card-b">
+        <div class="presets">
+          <button class="btn ghost" data-lat="32.7767" data-lng="-96.7970">Dallas</button>
+          <button class="btn ghost" data-lat="29.7604" data-lng="-95.3698">Houston</button>
+          <button class="btn ghost" data-lat="25.7617" data-lng="-80.1918">Miami</button>
+        </div>
+        <div id="alerts"></div>
+        <table class="rows" id="forecast" aria-label="7 day forecast"></table>
+        <div id="wx-note" class="note"></div>
+      </div>
+    </section>
+
+    <!-- Evidence -->
+    <section class="card" aria-labelledby="ev-h">
+      <div class="card-h">
+        <h2 id="ev-h">Evidence</h2>
+        <span class="eyebrow">Crossref · DOI</span>
+      </div>
+      <div class="card-b">
+        <div style="display:flex; gap:8px; margin-bottom:10px">
+          <input type="text" id="q" placeholder="hail damage roof inspection" aria-label="Evidence search query">
+          <button class="btn" id="search">Search</button>
+        </div>
+        <div id="cites"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:20px" aria-labelledby="prov-h">
+    <div class="card-h">
+      <h2 id="prov-h">Providers</h2>
+      <span class="eyebrow">what is live, what needs a key</span>
+    </div>
+    <div class="card-b">
+      <div class="board" id="board"></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Illustrative · not an appraisal or an inspection</span>
+    <span>AUCTUM.Insights × Atlas Intelligence</span>
+  </footer>
+</div>
+
+<script type="module" src="/atlas/atlas.js"></script>
+</body>
+</html>

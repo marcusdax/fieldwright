@@ -1,0 +1,15 @@
+{
+  "name": "@auctum/atlas-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zero-dependency gateway: serves every AUCTUM surface, aggregates service health, proxies MASTERNEX.os.",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  }
+}
