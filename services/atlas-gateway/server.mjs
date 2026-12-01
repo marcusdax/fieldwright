@@ -37,6 +37,7 @@ import { weatherPoint } from "./lib/weather.mjs";
 import { providerRegistry } from "./lib/providers.mjs";
 import { resolveEvidence, evidenceBrief } from "./lib/evidence.mjs";
 import { assessHail, MATERIALS } from "./lib/hail.mjs";
+import { buildInspectionPlan, proposeCalibration, ruleTable, ruleDigest } from "./lib/inspect.mjs";
 import { createReceipt, loadKeys, verifyReceipt, MAX_PAYLOAD_BYTES } from "./lib/receipts.mjs";
 import { screenCopy } from "./lib/guard.mjs";
 import { censusProfile } from "./lib/census.mjs";
@@ -74,6 +75,7 @@ const STARTED = Date.now();
 const STATE_DIR = join(HERE, ".state");
 let receiptKeys = null;
 let shareStore = null;
+const ruleSignatures = [];
 const shares = () => (shareStore ||= createShareStore(STATE_DIR));
 
 const BUILD = Object.freeze({
@@ -733,6 +735,49 @@ const server = createServer(async (req, res) => {
         email: process.env.EVIDENCE_CONTACT_EMAIL || "ops@auctum.local",
       });
       return json(res, result.status, result.body);
+    }
+    if (path === "/api/v1/rules/current") {
+      const table = ruleTable();
+      return json(res, 200, {
+        table,
+        digest: ruleDigest(table),
+        rulesetId: table.rulesetId,
+        version: table.version,
+        signatures: ruleSignatures.slice(-5),
+      });
+    }
+    if (path === "/api/v1/rules/sign" && req.method === "POST") {
+      if (!receiptKeys) receiptKeys = loadKeys(STATE_DIR);
+      const table = ruleTable();
+      const payload = {
+        rulesetId: table.rulesetId,
+        version: table.version,
+        digest: ruleDigest(table),
+        table,
+      };
+      const receipt = createReceipt({
+        subject: `${table.rulesetId}@${table.version}`,
+        subjectKind: "ruleset",
+        payload,
+        keys: receiptKeys,
+      });
+      const verify = verifyReceipt(receipt, payload);
+      ruleSignatures.push({ receiptId: receipt.receiptId, issuedAt: receipt.issuedAt, digest: payload.digest, valid: verify.valid });
+      return json(res, 201, { receipt, verify });
+    }
+    if (path === "/api/v1/rules/calibrate" && req.method === "POST") {
+      const parsed = await readJsonBody(req, 256 * 1024);
+      if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
+      return json(res, 200, proposeCalibration(parsed.body.observations));
+    }
+    if (path === "/api/v1/inspect/plan" && req.method === "POST") {
+      const parsed = await readJsonBody(req, 64 * 1024);
+      if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
+      try {
+        return json(res, 200, buildInspectionPlan(parsed.body));
+      } catch (err) {
+        return json(res, 400, { error: err.code || "plan_failed", detail: String(err.message || err) });
+      }
     }
     if (path === "/api/share" && req.method === "POST") {
       const parsed = await readJsonBody(req, 512 * 1024);

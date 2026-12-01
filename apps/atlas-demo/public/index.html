@@ -304,6 +304,67 @@
     </section>
   </div>
 
+  <div class="grid" style="margin-top:20px">
+    <section class="card" aria-labelledby="plan-h">
+      <div class="card-h">
+        <h2 id="plan-h">Inspection plan</h2>
+        <span class="eyebrow">storm → tasks → minutes</span>
+      </div>
+      <div class="card-b">
+        <div class="controls">
+          <label class="field">Material
+            <select id="plan-material" style="width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:8px;background:#fff;font:inherit;font-size:13px">
+              <option value="asphalt_shingle">Asphalt shingle</option>
+              <option value="metal">Metal</option>
+              <option value="tpo">TPO</option>
+              <option value="epdm">EPDM</option>
+              <option value="modified_bitumen">Modified bitumen</option>
+              <option value="clay_tile">Clay / concrete tile</option>
+            </select>
+          </label>
+          <label class="field">Hail <output id="plan-hail-out">1.25 in</output>
+            <input type="range" id="plan-hail" min="0" max="3" step="0.25" value="1.25" aria-label="Hail size">
+          </label>
+          <label class="field">Gust (mph)<input type="number" id="plan-wind" value="65" min="0" max="160"></label>
+          <label class="field">Age (years)<input type="number" id="plan-age" value="18" min="0" max="60"></label>
+          <label class="field">Forecast low (°F)<input type="number" id="plan-low" value="22" min="-20" max="120"></label>
+        </div>
+        <div class="actions"><button class="btn" id="plan-run">Build plan</button></div>
+        <div id="plan-out"></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="triage-h">
+      <div class="card-h">
+        <h2 id="triage-h">Photo triage overlay</h2>
+        <span class="eyebrow">local CV · never uploaded</span>
+      </div>
+      <div class="card-b">
+        <input type="file" id="triage-file" accept="image/*" aria-label="Choose a roof photo">
+        <div style="position:relative;margin-top:10px;border:1px solid var(--rule-soft);border-radius:10px;overflow:hidden;background:#0e1116;min-height:120px">
+          <canvas id="triage-img" style="display:block;width:100%;height:auto"></canvas>
+          <canvas id="triage-overlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+        </div>
+        <div class="actions">
+          <button class="btn" id="triage-run" disabled>Analyze locally</button>
+          <button class="btn ghost" id="triage-demo">Load sample</button>
+        </div>
+        <div id="triage-out" class="note">Classical CV heuristics: gradient energy, texture variance and dark-spot density. It flags regions for a human — it is not a trained damage classifier, and no image leaves this browser.</div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:20px" aria-labelledby="rules-h">
+    <div class="card-h">
+      <h2 id="rules-h">Rule set</h2>
+      <span class="eyebrow">signed · calibratable</span>
+    </div>
+    <div class="card-b" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <button class="btn" id="rules-sign">Sign the rule set</button>
+      <span class="note" id="rules-out" style="margin:0">The thresholds above are versioned and can be signed with the same hybrid receipt as a memo.</span>
+    </div>
+  </section>
+
   <section class="card" style="margin-top:20px" aria-labelledby="prov-h">
     <div class="card-h">
       <h2 id="prov-h">Providers</h2>

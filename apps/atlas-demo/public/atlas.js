@@ -218,3 +218,176 @@ $("brief-load").onclick = loadBrief;
 
 runHail();
 setTimeout(loadBrief, 200);
+/* ── Inspection plan ─────────────────────────────────────────────────────── */
+$("plan-hail").oninput = (e) => { $("plan-hail-out").textContent = `${Number(e.target.value).toFixed(2)} in`; };
+
+$("plan-run").onclick = async () => {
+  const body = {
+    material: $("plan-material").value,
+    hailInches: Number($("plan-hail").value),
+    windMph: Number($("plan-wind").value),
+    ageYears: Number($("plan-age").value),
+    forecastLowF: Number($("plan-low").value),
+  };
+  $("plan-out").innerHTML = `<div class="note">Building…</div>`;
+  try {
+    const res = await fetch("/api/v1/inspect/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || d.error);
+    const tasks = d.tasks.map((t) => `
+      <div class="brief">
+        <b><span class="chip${t.priority === 1 ? " likely" : " possible"}">P${t.priority}</span> ${t.title}</b>
+        <div class="meta">${t.minutes} min · ${t.tools.join(" · ")}</div>
+        <div class="claim">${t.why}</div>
+      </div>`).join("");
+    $("plan-out").innerHTML = `<div class="note">${d.tasks.length} tasks · ${d.minutes} minutes · ${d.materialLabel}</div>${tasks}
+      <div class="note"><b>What would change the call:</b> ${d.whatWouldChangeTheCall.join(" · ")}</div>
+      <div class="note">${d.note}</div>`;
+  } catch (err) {
+    $("plan-out").innerHTML = `<div class="warn">Plan failed: ${String(err.message || err)}</div>`;
+  }
+};
+
+/* ── Photo triage — local classical CV ───────────────────────────────────── */
+const imgCanvas = $("triage-img");
+const overCanvas = $("triage-overlay");
+let triageReady = false;
+
+function drawSample() {
+  const c = imgCanvas;
+  c.width = 640; c.height = 400;
+  overCanvas.width = 640; overCanvas.height = 400;
+  const g = c.getContext("2d");
+  g.fillStyle = "#6b6f6a"; g.fillRect(0, 0, c.width, c.height);
+  // Shingle rows with granules.
+  for (let y = 0; y < c.height; y += 26) {
+    g.fillStyle = y % 52 === 0 ? "#5c605b" : "#636762";
+    g.fillRect(0, y, c.width, 24);
+    g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(0, y + 22, c.width, 2);
+    for (let i = 0; i < 260; i++) {
+      g.fillStyle = `rgba(${20 + Math.random() * 60},${20 + Math.random() * 60},${20 + Math.random() * 60},0.55)`;
+      g.fillRect(Math.random() * c.width, y + Math.random() * 22, 2, 2);
+    }
+  }
+  // Hail dents: dark blobs with a bright rim.
+  for (let i = 0; i < 9; i++) {
+    const x = 60 + Math.random() * (c.width - 120);
+    const y = 40 + Math.random() * (c.height - 80);
+    const r = 5 + Math.random() * 7;
+    const grad = g.createRadialGradient(x, y, 1, x, y, r);
+    grad.addColorStop(0, "rgba(12,14,12,0.95)");
+    grad.addColorStop(0.7, "rgba(40,44,40,0.75)");
+    grad.addColorStop(1, "rgba(150,150,150,0.25)");
+    g.fillStyle = grad; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  triageReady = true;
+  $("triage-run").disabled = false;
+  $("triage-out").textContent = "Sample loaded. Analyze locally — nothing is uploaded.";
+}
+
+$("triage-demo").onclick = drawSample;
+$("triage-file").onchange = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const maxW = 720;
+    const scale = Math.min(1, maxW / img.width);
+    imgCanvas.width = Math.round(img.width * scale);
+    imgCanvas.height = Math.round(img.height * scale);
+    imgCanvas.getContext("2d").drawImage(img, 0, 0, imgCanvas.width, imgCanvas.height);
+    overCanvas.width = imgCanvas.width; overCanvas.height = imgCanvas.height;
+    triageReady = true;
+    $("triage-run").disabled = false;
+    $("triage-out").textContent = "Image loaded locally. Analyze to draw the overlay.";
+  };
+  img.src = URL.createObjectURL(file);
+};
+
+$("triage-run").onclick = () => {
+  if (!triageReady) return;
+  const w = imgCanvas.width, h = imgCanvas.height;
+  const ctx = imgCanvas.getContext("2d");
+  const data = ctx.getImageData(0, 0, w, h).data;
+  const gray = new Float32Array(w * h);
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  }
+
+  const B = 16;
+  const cols = Math.floor(w / B), rows = Math.floor(h / B);
+  const stats = [];
+  for (let by = 0; by < rows; by++) {
+    for (let bx = 0; bx < cols; bx++) {
+      let sum = 0, sumSq = 0, grad = 0, n = 0;
+      for (let y = by * B; y < (by + 1) * B; y++) {
+        for (let x = bx * B; x < (bx + 1) * B; x++) {
+          const v = gray[y * w + x];
+          sum += v; sumSq += v * v; n++;
+          if (x + 1 < w && y + 1 < h) {
+            grad += Math.abs(gray[y * w + x + 1] - v) + Math.abs(gray[(y + 1) * w + x] - v);
+          }
+        }
+      }
+      const mean = sum / n;
+      const variance = Math.max(0, sumSq / n - mean * mean);
+      stats.push({ bx, by, mean, variance, grad: grad / n });
+    }
+  }
+  const median = (arr) => { const s = arr.slice().sort((a, b) => a - b); return s[Math.floor(s.length / 2)] || 0; };
+  const medGrad = median(stats.map((s) => s.grad)) || 0.001;
+  const medVar = median(stats.map((s) => s.variance)) || 1;
+  const flagged = stats.filter((s) => s.grad > medGrad * 1.8 && s.variance > medVar * 1.4);
+
+  const over = overCanvas.getContext("2d");
+  over.clearRect(0, 0, w, h);
+  over.fillStyle = "rgba(10,12,10,0.35)"; over.fillRect(0, 0, w, h);
+  for (const s of flagged) {
+    const intensity = Math.min(1, (s.grad / (medGrad * 1.8) - 1) * 0.8 + 0.45);
+    over.fillStyle = `rgba(184,51,47,${0.28 + intensity * 0.42})`;
+    over.fillRect(s.bx * B, s.by * B, B, B);
+  }
+  // Outline the densest cluster.
+  if (flagged.length) {
+    const avgX = flagged.reduce((a, s) => a + s.bx, 0) / flagged.length;
+    const avgY = flagged.reduce((a, s) => a + s.by, 0) / flagged.length;
+    let minX = w, minY = h, maxX = 0, maxY = 0;
+    for (const s of flagged) {
+      if (Math.abs(s.bx - avgX) < 8 && Math.abs(s.by - avgY) < 6) {
+        minX = Math.min(minX, s.bx * B); minY = Math.min(minY, s.by * B);
+        maxX = Math.max(maxX, (s.bx + 1) * B); maxY = Math.max(maxY, (s.by + 1) * B);
+      }
+    }
+    over.strokeStyle = "rgba(232,185,49,0.95)"; over.lineWidth = 2;
+    over.strokeRect(minX - 2, minY - 2, maxX - minX + 4, maxY - minY + 4);
+  }
+
+  const total = stats.length || 1;
+  const score = Math.min(100, Math.round((flagged.length / total) * 260));
+  const band = score < 8 ? "low" : score < 20 ? "moderate" : "elevated";
+  $("triage-out").innerHTML = `
+    <div><span class="chip ${band === "low" ? "none" : band === "moderate" ? "possible" : "likely"}">${band} · ${score}/100</span></div>
+    <div class="note">${flagged.length} of ${total} blocks flagged · gradient energy ${medGrad.toFixed(1)} median · texture variance ${Math.round(medVar)} median.</div>
+    <div class="note">Regions are texture and gradient anomalies — pits, granule loss and mechanical damage often show as high-gradient, high-variance patches. A human decides; this only points.</div>`;
+};
+
+/* ── Rule signing ────────────────────────────────────────────────────────── */
+$("rules-sign").onclick = async () => {
+  $("rules-out").textContent = "Signing…";
+  try {
+    const res = await fetch("/api/v1/rules/sign", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || d.error);
+    $("rules-out").textContent = `Signed ${d.receipt.subject} · ${d.receipt.receiptId} · valid=${d.verify.valid} · digest ${d.receipt.payloadDigest.slice(0, 18)}…`;
+  } catch (err) {
+    $("rules-out").textContent = `Signing failed: ${String(err.message || err)}`;
+  }
+};
+
+$("plan-run").click();
+
+// Demo affordance: load the synthetic roof and run the local analysis.
+drawSample();
+setTimeout(() => $("triage-run").click(), 80); // demo-triage
+
+window.addEventListener("error", (e) => console.error("atlas:", e.message));
