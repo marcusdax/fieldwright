@@ -148,3 +148,73 @@ $("search").click();
 
 // Demo affordance: trace and measure on first paint so the console is not empty.
 setTimeout(() => { if (points.length >= 3) { /* auto-measure */ } measure.click(); }, 120);
+
+/* ── Hail assessment ─────────────────────────────────────────────────────── */
+$("hail-size").oninput = (e) => { $("hail-size-out").textContent = `${Number(e.target.value).toFixed(2)} in`; };
+
+async function runHail() {
+  const body = {
+    material: $("hail-material").value,
+    hailInches: Number($("hail-size").value),
+    ageYears: Number($("hail-age").value),
+    impactClass: Number($("hail-class").value),
+  };
+  $("hail-out").innerHTML = `<div class="note">Assessing…</div>`;
+  try {
+    const res = await fetch("/api/v1/hail/assess", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || d.error);
+    const rows = d.thresholds
+      .map((t) => `<tr class="${t.band === d.band ? "now" : ""}"><td>${t.below >= 99 ? "—" : "&lt; " + t.below + " in"}</td><td>${t.band}</td></tr>`)
+      .join("");
+    $("hail-out").innerHTML = `
+      <div style="margin-top:12px"><span class="chip ${d.band}">${d.band}</span>
+        <span class="note" style="display:inline;margin-left:8px">${d.materialLabel} · ${d.hailInches} in${d.effectiveHailInches !== d.hailInches ? ` (effective ${d.effectiveHailInches} in)` : ""}</span></div>
+      <table class="bands"><thead><tr><th>Stone size</th><th>Band</th></tr></thead><tbody>${rows}</tbody></table>
+      ${d.modifiers.length ? `<div class="note">${d.modifiers.map((m) => m.effect).join(" · ")}</div>` : ""}
+      <div class="note"><b>Tests:</b> ${d.tests.join(" · ")}</div>
+      <ol class="protocol">${d.protocol.map((s) => `<li>${s}</li>`).join("")}</ol>
+      <div class="note">${d.note}</div>`;
+  } catch (err) {
+    $("hail-out").innerHTML = `<div class="warn">Assessment failed: ${String(err.message || err)}</div>`;
+  }
+}
+$("hail-run").onclick = runHail;
+
+/* ── Evidence brief ──────────────────────────────────────────────────────── */
+async function loadBrief() {
+  const dois = $("brief-dois").value.split(/\s+/).map((s) => s.trim()).filter(Boolean);
+  if (!dois.length) return;
+  $("brief-out").innerHTML = `<div class="note">Resolving ${dois.length} DOIs across Crossref, OpenAlex and Unpaywall…</div>`;
+  try {
+    const res = await fetch("/api/v1/evidence/brief", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ dois }),
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || d.error);
+    const cards = d.cards.map((c) => {
+      const claims = (c.claims || []).slice(0, 3)
+        .map((cl) => `<div class="claim"><b>${cl.kind.replace("_", " ")}:</b> ${cl.value} <em>“${cl.quote.length > 110 ? cl.quote.slice(0, 110) + "…" : cl.quote}”</em></div>`)
+        .join("");
+      return `<div class="brief">
+        <b>${c.title || "Untitled"}<span class="tag ${c.readable ? "readable" : "closed"}">${c.readable ? "abstract read" : "metadata only"}</span></b>
+        <div class="meta">${[c.venue, c.year, c.doi].filter(Boolean).join(" · ")}${c.citedBy != null ? ` · cited ${c.citedBy}×` : ""}${c.openAccess ? " · open access" : ""}</div>
+        ${claims || `<div class="claim"><em>${c.reason || "No abstract available for claim extraction."}</em></div>`}
+      </div>`;
+    }).join("");
+    const failed = d.failed.length ? `<div class="warn">${d.failed.length} DOI(s) could not be resolved.</div>` : "";
+    $("brief-out").innerHTML = `<div class="note">${d.cards.length} resolved · ${d.cards.filter((c) => c.readable).length} readable · ${d.cards.filter((c) => !c.readable).length} metadata only</div>${cards}${failed}`;
+  } catch (err) {
+    $("brief-out").innerHTML = `<div class="warn">Brief failed: ${String(err.message || err)}</div>`;
+  }
+}
+$("brief-load").onclick = loadBrief;
+
+runHail();
+setTimeout(loadBrief, 200);

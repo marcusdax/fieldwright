@@ -108,7 +108,27 @@
   .prov .st-needs_key, .prov .st-needs_service { color: var(--oxblood); }
   .prov p { margin: 6px 0 0; font-size: 10.5px; color: var(--muted); line-height: 1.45; }
 
-  footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  /* Hail + evidence */
+  .chip { display: inline-block; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--rule); }
+  .chip.none { color: var(--forest); border-color: #b9d3c7; background: #eef6f1; }
+  .chip.possible { color: var(--amber); border-color: #e8d2b6; background: #fbf3e8; }
+  .chip.cosmetic { color: var(--amber); border-color: #e8d2b6; background: #fbf3e8; }
+  .chip.likely { color: var(--oxblood); border-color: #e3c3bb; background: #fdf1ee; }
+  .chip.severe { color: #fff; background: var(--oxblood); border-color: var(--oxblood); }
+  .bands { width: 100%; border-collapse: collapse; font-size: 12px; margin: 10px 0; }
+  .bands td, .bands th { padding: 6px 4px; border-bottom: 1px solid var(--rule-soft); text-align: left; }
+  .bands th { font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .bands tr.now td { background: #fbf3e8; font-weight: 600; }
+  .protocol { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--ink-2); }
+  .protocol li { margin: 4px 0; }
+  .brief { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; margin-top: 8px; background: #fff; }
+  .brief b { display: block; font-size: 12.5px; }
+  .brief .meta { font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; color: var(--muted); }
+  .brief .claim { font-size: 11px; color: var(--ink-2); margin-top: 4px; }
+  .brief .claim em { color: var(--muted); }
+  .tag { font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+  .tag.readable { background: #eef6f1; color: var(--forest); }
+  .tag.closed { background: #fdf1ee; color: var(--oxblood); }  footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 </head>
@@ -225,6 +245,61 @@
           <button class="btn" id="search">Search</button>
         </div>
         <div id="cites"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid" style="margin-top:20px">
+    <section class="card" aria-labelledby="hail-h">
+      <div class="card-h">
+        <h2 id="hail-h">Hail assessment</h2>
+        <span class="eyebrow">material → stone size → protocol</span>
+      </div>
+      <div class="card-b">
+        <div class="controls">
+          <label class="field">Material
+            <select id="hail-material" style="width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:8px;background:#fff;font:inherit;font-size:13px">
+              <option value="asphalt_shingle">Asphalt shingle</option>
+              <option value="metal">Metal</option>
+              <option value="tpo">TPO</option>
+              <option value="epdm">EPDM</option>
+              <option value="modified_bitumen">Modified bitumen</option>
+              <option value="clay_tile">Clay / concrete tile</option>
+            </select>
+          </label>
+          <label class="field">Hailstone <output id="hail-size-out">1.00 in</output>
+            <input type="range" id="hail-size" min="0" max="3" step="0.25" value="1" aria-label="Hailstone size in inches">
+          </label>
+          <label class="field">Roof age (years)
+            <input type="number" id="hail-age" value="12" min="0" max="60" aria-label="Roof age in years">
+          </label>
+          <label class="field">Impact class
+            <select id="hail-class" style="width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:8px;background:#fff;font:inherit;font-size:13px">
+              <option value="0">Not rated</option>
+              <option value="4">Class 4</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions"><button class="btn" id="hail-run">Assess</button></div>
+        <div id="hail-out"></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="brief-h">
+      <div class="card-h">
+        <h2 id="brief-h">Evidence brief</h2>
+        <span class="eyebrow">DOI → abstract → claims</span>
+      </div>
+      <div class="card-b">
+        <label class="field" for="brief-dois">DOIs (one per line)</label>
+        <textarea id="brief-dois" rows="7" style="width:100%;margin-top:6px;padding:10px;border:1px solid var(--rule);border-radius:8px;font-family:var(--mono);font-size:11px;background:#fff">10.1201/b14052-10
+10.1201/9781003189305-4
+10.1201/b14052-5
+10.1201/b14052-9
+10.1201/9781003189305-3
+10.1061/9780784485798.107</textarea>
+        <div class="actions"><button class="btn" id="brief-load">Resolve evidence</button></div>
+        <div id="brief-out"></div>
       </div>
     </section>
   </div>

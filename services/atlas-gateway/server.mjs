@@ -35,6 +35,8 @@ import { academicSearch, normaliseCrossref } from "./lib/academic.mjs";
 import { measureRoof } from "./lib/roof.mjs";
 import { weatherPoint } from "./lib/weather.mjs";
 import { providerRegistry } from "./lib/providers.mjs";
+import { resolveEvidence, evidenceBrief } from "./lib/evidence.mjs";
+import { assessHail, MATERIALS } from "./lib/hail.mjs";
 import { createReceipt, loadKeys, verifyReceipt, MAX_PAYLOAD_BYTES } from "./lib/receipts.mjs";
 import { screenCopy } from "./lib/guard.mjs";
 import { censusProfile } from "./lib/census.mjs";
@@ -693,6 +695,44 @@ const server = createServer(async (req, res) => {
         })),
         provenance: { mode: "nominatim", retrievedAt: new Date().toISOString() },
       });
+    }
+    if (path === "/api/v1/hail/materials") {
+      return json(res, 200, {
+        materials: Object.entries(MATERIALS).map(([id, m]) => ({
+          id,
+          label: m.label,
+          thresholds: m.thresholds,
+          tests: m.tests,
+          basis: m.basis,
+        })),
+        note: "Thresholds are inspection guidance, not a coverage decision.",
+      });
+    }
+    if (path === "/api/v1/hail/assess" && req.method === "POST") {
+      const parsed = await readJsonBody(req, 64 * 1024);
+      if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
+      try {
+        return json(res, 200, assessHail(parsed.body));
+      } catch (err) {
+        return json(res, 400, {
+          error: err.code || "hail_assessment_failed",
+          detail: String(err.message || err),
+          materials: err.materials || undefined,
+        });
+      }
+    }
+    if (path === "/api/v1/evidence/resolve") {
+      const doi = url.searchParams.get("doi") || "";
+      const result = await resolveEvidence(doi, { email: process.env.EVIDENCE_CONTACT_EMAIL || "ops@auctum.local" });
+      return json(res, result.status, result.body);
+    }
+    if (path === "/api/v1/evidence/brief" && req.method === "POST") {
+      const parsed = await readJsonBody(req, 32 * 1024);
+      if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
+      const result = await evidenceBrief(parsed.body.dois, {
+        email: process.env.EVIDENCE_CONTACT_EMAIL || "ops@auctum.local",
+      });
+      return json(res, result.status, result.body);
     }
     if (path === "/api/share" && req.method === "POST") {
       const parsed = await readJsonBody(req, 512 * 1024);
