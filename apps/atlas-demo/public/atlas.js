@@ -64,6 +64,7 @@ $("measure").onclick = async () => {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || data.error);
+    window.__lastSquares = data.squares;
     $("res-src").textContent = `footprint · ${data.shape} · ${data.pitch}/12`;
     $("m-area").innerHTML = `${fmt(data.slopedSqFt)}<small>sq ft</small>`;
     $("m-squares").innerHTML = `${fmt(data.squares)}<small>sq</small>`;
@@ -198,6 +199,7 @@ async function loadBrief() {
     });
     const d = await res.json();
     if (!res.ok) throw new Error(d.detail || d.error);
+    window.__briefCards = d.cards;
     const cards = d.cards.map((c) => {
       const claims = (c.claims || []).slice(0, 3)
         .map((cl) => `<div class="claim"><b>${cl.kind.replace("_", " ")}:</b> ${cl.value} <em>“${cl.quote.length > 110 ? cl.quote.slice(0, 110) + "…" : cl.quote}”</em></div>`)

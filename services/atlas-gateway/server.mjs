@@ -38,6 +38,11 @@ import { providerRegistry } from "./lib/providers.mjs";
 import { resolveEvidence, evidenceBrief } from "./lib/evidence.mjs";
 import { assessHail, MATERIALS } from "./lib/hail.mjs";
 import { buildInspectionPlan, proposeCalibration, ruleTable, ruleDigest } from "./lib/inspect.mjs";
+import { remainingLife } from "./lib/durability.mjs";
+import { estimateLineItems } from "./lib/estimating.mjs";
+import { buildPlaybook } from "./lib/playbook.mjs";
+import { matchCrews, assignTasks } from "./lib/crew.mjs";
+import { buildDisputePack } from "./lib/dispute.mjs";
 import { createReceipt, loadKeys, verifyReceipt, MAX_PAYLOAD_BYTES } from "./lib/receipts.mjs";
 import { screenCopy } from "./lib/guard.mjs";
 import { censusProfile } from "./lib/census.mjs";
@@ -778,6 +783,56 @@ const server = createServer(async (req, res) => {
       } catch (err) {
         return json(res, 400, { error: err.code || "plan_failed", detail: String(err.message || err) });
       }
+    }
+    if (path === "/api/v1/roof/durability" && req.method === "POST") {
+      const parsed = await readJsonBody(req, 64 * 1024);
+      if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
+      try {
+        return json(res, 200, remainingLife(parsed.body));
+      } catch (err) {
+        return json(res, 400, { error: err.code || "durability_failed", detail: String(err.message || err), materials: err.materials });
+      }
+    }
+    if (path === "/api/v1/estimate/line-items" && req.method === "POST") {
+      const parsed = await readJsonBody(req, 64 * 1024);
+      if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
+      try {
+        return json(res, 200, estimateLineItems(parsed.body));
+      } catch (err) {
+        return json(res, 400, { error: err.code || "estimate_failed", detail: String(err.message || err) });
+      }
+    }
+    if (path === "/api/v1/storm/playbook" && req.method === "POST") {
+      const parsed = await readJsonBody(req, 64 * 1024);
+      if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
+      try {
+        return json(res, 200, buildPlaybook(parsed.body));
+      } catch (err) {
+        return json(res, 400, { error: err.code || "playbook_failed", detail: String(err.message || err) });
+      }
+    }
+    if (path === "/api/v1/crew/match" && req.method === "POST") {
+      const parsed = await readJsonBody(req, 64 * 1024);
+      if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
+      try {
+        return json(res, 200, matchCrews(parsed.body));
+      } catch (err) {
+        return json(res, 400, { error: err.code || "match_failed", detail: String(err.message || err) });
+      }
+    }
+    if (path === "/api/v1/crew/assign" && req.method === "POST") {
+      const parsed = await readJsonBody(req, 64 * 1024);
+      if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
+      try {
+        return json(res, 200, assignTasks(parsed.body));
+      } catch (err) {
+        return json(res, 400, { error: err.code || "assign_failed", detail: String(err.message || err) });
+      }
+    }
+    if (path === "/api/v1/dispute/pack" && req.method === "POST") {
+      const parsed = await readJsonBody(req, 256 * 1024);
+      if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
+      return json(res, 200, buildDisputePack(parsed.body));
     }
     if (path === "/api/share" && req.method === "POST") {
       const parsed = await readJsonBody(req, 512 * 1024);

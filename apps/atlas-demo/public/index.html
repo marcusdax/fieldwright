@@ -365,6 +365,72 @@
     </div>
   </section>
 
+  <div class="grid" style="margin-top:20px">
+    <section class="card" aria-labelledby="life-h">
+      <div class="card-h">
+        <h2 id="life-h">Roof lifecycle &amp; estimate</h2>
+        <span class="eyebrow">condition → remaining life → line items</span>
+      </div>
+      <div class="card-b">
+        <div class="controls">
+          <label class="field">Material
+            <select id="life-material" style="width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:8px;background:#fff;font:inherit;font-size:13px">
+              <option value="asphalt_shingle">Asphalt shingle</option>
+              <option value="metal">Metal</option>
+              <option value="tpo">TPO</option>
+              <option value="epdm">EPDM</option>
+              <option value="modified_bitumen">Modified bitumen</option>
+              <option value="clay_tile">Clay / concrete tile</option>
+            </select>
+          </label>
+          <label class="field">Age<input type="number" id="life-age" value="18" min="0" max="60"></label>
+          <label class="field">Pitch<input type="number" id="life-pitch" value="9" min="0" max="16"></label>
+          <label class="field">Layers<input type="number" id="life-layers" value="2" min="1" max="2"></label>
+          <label class="field">Storeys<input type="number" id="life-stories" value="2" min="1" max="4"></label>
+          <label class="field">Freeze days<input type="number" id="life-freeze" value="20" min="0" max="120"></label>
+          <label class="field">Hail events<input type="number" id="life-hail" value="1" min="0" max="10"></label>
+        </div>
+        <div class="actions"><button class="btn" id="life-run">Model roof</button></div>
+        <div id="life-out"></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="disp-h">
+      <div class="card-h">
+        <h2 id="disp-h">Dispute pack</h2>
+        <span class="eyebrow">thresholds + quantities + cites</span>
+      </div>
+      <div class="card-b">
+        <div class="controls">
+          <label class="field">Carrier<input type="text" id="claim-carrier" value="Example Mutual"></label>
+          <label class="field">Claim no.<input type="text" id="claim-number" value="CLM-2026-0142"></label>
+          <label class="field">Paid ($)<input type="number" id="claim-paid" value="4000" min="0"></label>
+        </div>
+        <label class="field" for="claim-reason">Denial basis</label>
+        <input type="text" id="claim-reason" value="no storm damage, wear and tear" style="margin-top:6px">
+        <div class="actions"><button class="btn" id="disp-run">Generate rebuttal</button></div>
+        <div id="disp-out"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:20px" aria-labelledby="pb-h">
+    <div class="card-h">
+      <h2 id="pb-h">Storm playbook</h2>
+      <span class="eyebrow">cell → phases → capacity</span>
+    </div>
+    <div class="card-b">
+      <div class="controls">
+        <label class="field">H3 cell<input type="text" id="pb-cell" value="8826a1d4c1fffff"></label>
+        <label class="field">Roofs<input type="number" id="pb-roofs" value="40" min="0" max="5000"></label>
+        <label class="field">Crews<input type="number" id="pb-crews" value="4" min="0" max="200"></label>
+        <label class="field">Certified<input type="number" id="pb-cert" value="2" min="0" max="200"></label>
+      </div>
+      <div class="actions"><button class="btn" id="pb-run">Build playbook</button></div>
+      <div id="pb-out"></div>
+    </div>
+  </section>
+
   <section class="card" style="margin-top:20px" aria-labelledby="prov-h">
     <div class="card-h">
       <h2 id="prov-h">Providers</h2>
@@ -382,5 +448,6 @@
 </div>
 
 <script type="module" src="/atlas/atlas.js"></script>
+<script type="module" src="/atlas/jobdesk.js"></script>
 </body>
 </html>
