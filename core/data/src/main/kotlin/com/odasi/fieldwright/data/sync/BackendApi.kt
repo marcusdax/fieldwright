@@ -138,7 +138,7 @@ class HttpBackendApi(
         }
 
         response.use { resp ->
-            val responseText = resp.body.string()
+            val responseText = resp.body?.string().orEmpty()
             return when {
                 resp.isSuccessful -> mapBatchResult(responseText)
                 resp.code == 408 || resp.code == 429 || resp.code >= 500 ->

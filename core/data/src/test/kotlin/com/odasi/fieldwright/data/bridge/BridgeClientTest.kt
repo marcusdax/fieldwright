@@ -289,8 +289,10 @@ class BridgeClientTest {
     @Test
     fun `passport returns Retryable on 408`() = runTest {
         bridge.setDeviceToken("tok")
-        server.enqueue(MockResponse().setResponseCode(408).setBody("""{"error":"timeout"}"""))
+        // OkHttp transparently retries a 408 once, so the server must answer both attempts.
+        repeat(2) { server.enqueue(MockResponse().setResponseCode(408).setBody("""{"error":"timeout"}""")) }
         assertIs<PassportResult.Retryable>(bridge.passport("job-42"))
+        assertEquals(2, server.requestCount)
     }
 
     @Test

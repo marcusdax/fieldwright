@@ -61,7 +61,13 @@ class DeviceLocationProvider(private val context: Context) : LocationProvider {
         val candidates = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
         var best: Location? = null
         for (provider in candidates) {
-            val location = runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull()
+            val location = try {
+                locationManager.getLastKnownLocation(provider)
+            } catch (e: SecurityException) {
+                null // Permission revoked between the check and the call.
+            } catch (e: IllegalArgumentException) {
+                null // Provider not present on this device.
+            }
             if (location != null && (best == null || location.time > best.time)) best = location
         }
         return best?.toGeoPoint()
@@ -91,9 +97,12 @@ class DeviceLocationProvider(private val context: Context) : LocationProvider {
                 @Deprecated("Deprecated in API 29")
                 override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
             }
-            runCatching {
+            try {
                 locationManager.requestLocationUpdates(provider, 5_000L, 5f, listener, context.mainLooper)
-            }.onFailure {
+            } catch (e: SecurityException) {
+                // Permission revoked between the check and the call: fall back to the labelled simulated fix.
+                trySend(DemoDistrict.fix(System.currentTimeMillis()))
+            } catch (e: IllegalArgumentException) {
                 trySend(DemoDistrict.fix(System.currentTimeMillis()))
             }
             awaitClose { runCatching { locationManager.removeUpdates(listener) } }
