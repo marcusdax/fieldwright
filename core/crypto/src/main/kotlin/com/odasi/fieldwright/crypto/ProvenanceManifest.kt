@@ -24,7 +24,7 @@ data class ProvenanceManifest(
             wifiBssidDigest: String = "",
         ): ProvenanceManifest {
             val payload = "c2pa-v2.1|$packetCode|$headHash|$merkleLeaf|$pitchDeg|$baroHpa|$wifiBssidDigest"
-            val digest = Sha256.hex(payload.toByteArray(Charsets.UTF_8))
+            val digest = Sha256.sha256Hex(payload.toByteArray(Charsets.UTF_8))
             return ProvenanceManifest(
                 packetCode = packetCode,
                 headHash = headHash,
