@@ -19,7 +19,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
- * HTTP client for the Atlas Bridge API (`/v1/bridge/*`).
+ * HTTP client for the Atlas Bridge API (`/v1/bridge/...` endpoints).
  *
  * Handles device pairing, batch sync, media upload, verification, and passport retrieval.
  * Uses device JWT auth (separate from user JWT) on all endpoints except pairing.
