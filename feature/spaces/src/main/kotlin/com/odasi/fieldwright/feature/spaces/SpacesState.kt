@@ -82,7 +82,7 @@ class SpacesViewModel(
     val state: StateFlow<SpacesUiState> = _state.asStateFlow()
 
     init {
-        repos?.jobs?.observeQueue()?.let { flow ->
+        repos?.jobs?.observeActiveJobs()?.let { flow ->
             viewModelScope.launch {
                 flow.collect { jobs ->
                     val titles = jobs.map { it.title }
