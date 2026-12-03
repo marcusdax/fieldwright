@@ -1,6 +1,7 @@
 package com.odasi.fieldwright.locations
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -53,6 +54,7 @@ class DeviceLocationProvider(private val context: Context) : LocationProvider {
 
     override fun currentFix(): GeoPoint? = lastFix ?: lastKnown() ?: DemoDistrict.fix(System.currentTimeMillis())
 
+    @SuppressLint("MissingPermission") // guarded by hasPermission early-return
     private fun lastKnown(): GeoPoint? {
         val locationManager = manager ?: return null
         if (!hasPermission) return null
@@ -71,6 +73,7 @@ class DeviceLocationProvider(private val context: Context) : LocationProvider {
         return best?.toGeoPoint()
     }
 
+    @SuppressLint("MissingPermission") // guarded by hasPermission early-return
     override fun observeFix(): Flow<GeoPoint> {
         val locationManager = manager
         if (locationManager == null || !hasPermission) {
