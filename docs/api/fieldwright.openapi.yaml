@@ -940,7 +940,7 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
     UnprocessableEntity:
-      description: Semantically invalid: amount, credential, chain, signature or derivation mismatch.
+      description: "Semantically invalid: amount, credential, chain, signature or derivation mismatch."
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'
