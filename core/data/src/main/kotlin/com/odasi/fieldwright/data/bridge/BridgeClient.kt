@@ -72,7 +72,7 @@ class BridgeClient(
         }
 
         response.use { resp ->
-            val text = resp.body.string()
+            val text = resp.body?.string().orEmpty()
             if (resp.code == 201) {
                 val data = json.parseToJsonElement(text).jsonObject["data"]!!.jsonObject
                 val token = data["deviceToken"]!!.jsonPrimitive.content
@@ -118,7 +118,7 @@ class BridgeClient(
         }
 
         response.use { resp ->
-            val text = resp.body.string()
+            val text = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
                 return@use if (isRetryable(resp.code)) BatchResult.Retryable(errorFrom(text))
                 else BatchResult.Rejected(resp.code, errorFrom(text))
@@ -174,7 +174,7 @@ class BridgeClient(
         }
 
         response.use { resp ->
-            val text = resp.body.string()
+            val text = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
                 return@use if (isRetryable(resp.code)) MediaResult.Retryable(errorFrom(text))
                 else MediaResult.Rejected(resp.code, errorFrom(text))
@@ -214,7 +214,7 @@ class BridgeClient(
         }
 
         response.use { resp ->
-            val text = resp.body.string()
+            val text = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
                 return@use if (isRetryable(resp.code)) VerifyResult.Retryable(errorFrom(text))
                 else VerifyResult.Rejected(resp.code, errorFrom(text))
@@ -244,7 +244,7 @@ class BridgeClient(
         }
 
         response.use { resp ->
-            val text = resp.body.string()
+            val text = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
                 return@use if (isRetryable(resp.code)) PassportResult.Retryable(errorFrom(text))
                 else PassportResult.Rejected(resp.code, errorFrom(text))
